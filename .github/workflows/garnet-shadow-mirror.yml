@@ -1,0 +1,51 @@
+name: Shadow dependency mirror
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    inputs:
+      prs:
+        description: 'Optional upstream PR numbers (space-separated, at most four)'
+        type: string
+      dry_run:
+        description: Preview without writing to GitHub
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shadow-dependency-mirror
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'garnet-labs/airbyte' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          sparse-checkout: .github/scripts/shadow_mirror
+          persist-credentials: false
+      - name: Test shadow mirror
+        run: python3 -m unittest discover -s .github/scripts/shadow_mirror
+      - name: Sync dependency changes
+        shell: bash
+        env:
+          SHADOW_MIRROR_TOKEN: ${{ !inputs.dry_run && secrets.SHADOW_MIRROR_TOKEN || '' }}
+          GH_TOKEN: ${{ inputs.dry_run && github.token || '' }}
+          PRS: ${{ inputs.prs }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          if [[ "$DRY_RUN" == true ]]; then
+            args+=(--dry-run)
+          fi
+          read -r -a prs <<< "$PRS"
+          for pr in "${prs[@]}"; do
+            args+=(--pr "$pr")
+          done
+          python3 .github/scripts/shadow_mirror/mirror.py sync "${args[@]}"
