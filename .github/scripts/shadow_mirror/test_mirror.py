@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Airbyte, Inc., all rights reserved.
+
 import base64
 import io
 import unittest
@@ -43,14 +45,8 @@ class EligibilityTest(unittest.TestCase):
             ([MANIFEST.replace("/unit_tests", "")], None),
         ):
             with self.subTest(paths=paths):
-                self.assertEqual(
-                    replay_target([{"filename": path} for path in paths]), target
-                )
-        self.assertIsNone(
-            replay_target(
-                [{"filename": MANIFEST, "previous_filename": "pyproject.toml"}]
-            )
-        )
+                self.assertEqual(replay_target([{"filename": path} for path in paths]), target)
+        self.assertIsNone(replay_target([{"filename": MANIFEST, "previous_filename": "pyproject.toml"}]))
 
     def test_same_repo_and_matching_revision_required(self):
         for suffix in ("gradle/93997-r2", "poetry/93997-r2/source-pardot"):
@@ -68,9 +64,7 @@ class EligibilityTest(unittest.TestCase):
 
     def test_title_cannot_backlink_or_skip_ci(self):
         self.assertEqual(
-            scrub_title(
-                f"Bump pytest [skip  ci] {SOURCE}#123 @user https://github.com/{SOURCE}/pull/123"
-            ),
+            scrub_title(f"Bump pytest [skip  ci] {SOURCE}#123 @user https://github.com/{SOURCE}/pull/123"),
             "Bump pytest",
         )
 
@@ -102,11 +96,7 @@ class ReplayTest(unittest.TestCase):
     def test_only_open_or_recently_merged_dependency_bots_into_master(self):
         self.mirror.merge_cutoff = datetime(2026, 11, 17, 12, tzinfo=UTC)
         self.assertTrue(self.mirror.source_in_scope(self.pr))
-        self.assertTrue(
-            self.mirror.source_in_scope(
-                {**self.pr, "state": "closed", "merged_at": "2026-11-17T12:00:00Z"}
-            )
-        )
+        self.assertTrue(self.mirror.source_in_scope({**self.pr, "state": "closed", "merged_at": "2026-11-17T12:00:00Z"}))
         for changes in (
             {"user": {"login": BOT["login"], "type": "User"}},
             {"user": {"login": "unknown[bot]", "type": "Bot"}},
@@ -146,13 +136,9 @@ class ReplayTest(unittest.TestCase):
                     {},
                     {"number": 2, "html_url": "mirror URL"},
                 ]
-                with patch.object(
-                    self.mirror, "tree", side_effect=["base-tree", "head-tree"]
-                ) as tree:
+                with patch.object(self.mirror, "tree", side_effect=["base-tree", "head-tree"]) as tree:
                     self.assertEqual(self.mirror.sync(number)["status"], "created")
-                self.assertEqual(
-                    tree.call_args_list, [call(self.merge_base), call(self.head)]
-                )
+                self.assertEqual(tree.call_args_list, [call(self.merge_base), call(self.head)])
                 self.assertIn(
                     call(FORK, f"contents/.github/workflows/{WORKFLOW}?ref=master"),
                     self.api.call.call_args_list,
@@ -161,9 +147,7 @@ class ReplayTest(unittest.TestCase):
                 baseline, base_ref, head, head_ref, pr = self.api.write.call_args_list
                 self.assertEqual(baseline.args[1]["parents"], [])
                 self.assertEqual(head.args[1]["parents"], ["baseline"])
-                self.assertEqual(
-                    base_ref.args[1]["ref"], f"refs/heads/shadow/base/{ref}"
-                )
+                self.assertEqual(base_ref.args[1]["ref"], f"refs/heads/shadow/base/{ref}")
                 self.assertEqual(head_ref.args[1]["ref"], f"refs/heads/shadow/pr/{ref}")
                 self.assertEqual(pr.args[0], "pulls")
                 self.assertEqual(pr.args[1]["base"], f"shadow/base/{ref}")
@@ -174,9 +158,7 @@ class ReplayTest(unittest.TestCase):
         self.assertEqual(self.mirror.sync(93982)["status"], "incomplete file list")
         self.api.pages.return_value = [{"filename": LOCK}]
         self.api.call.side_effect = [self.pr, {**self.pr, "head": {"sha": "d" * 40}}]
-        self.assertEqual(
-            self.mirror.sync(93982)["status"], "source changed during discovery"
-        )
+        self.assertEqual(self.mirror.sync(93982)["status"], "source changed during discovery")
         self.api.write.assert_not_called()
 
     def test_dry_run_uses_merge_base_but_never_writes(self):
@@ -260,15 +242,11 @@ class ReplayTest(unittest.TestCase):
         )
 
     def test_baseline_dispatch_fallback_targets_the_same_ref(self):
-        self.api.call.side_effect = [{"workflow_runs": []}] * 6 + [
-            {"workflow_runs": [{"id": 1}]}
-        ]
+        self.api.call.side_effect = [{"workflow_runs": []}] * 6 + [{"workflow_runs": [{"id": 1}]}]
         ref = "shadow/base/gradle/93997"
         with patch("mirror.time.sleep"):
             self.assertTrue(self.mirror.baseline_started(ref, "baseline"))
-        self.api.write.assert_called_once_with(
-            f"actions/workflows/{WORKFLOW}/dispatches", {"ref": ref}
-        )
+        self.api.write.assert_called_once_with(f"actions/workflows/{WORKFLOW}/dispatches", {"ref": ref})
 
 
 class CommandTest(unittest.TestCase):
@@ -286,9 +264,7 @@ class CommandTest(unittest.TestCase):
             ):
                 mirror.return_value.sync.return_value = {"status": "dry-run"}
                 self.assertEqual(main(), 0)
-                self.assertEqual(
-                    mirror.return_value.sync.call_args_list, [call(n) for n in expected]
-                )
+                self.assertEqual(mirror.return_value.sync.call_args_list, [call(n) for n in expected])
 
     def test_oversize_batch_or_missing_live_token_is_rejected_before_api_call(self):
         oversized = [item for n in range(1, 6) for item in ("--pr", str(n))]

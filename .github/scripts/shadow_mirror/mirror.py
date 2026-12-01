@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Airbyte, Inc., all rights reserved.
+
 """Replay upstream dependencies with isolated Garnet recording."""
 
 import argparse
@@ -18,28 +20,20 @@ FORK = "garnet-labs/airbyte"
 SOURCE = "airbytehq/airbyte"
 BASE = "master"
 WORKFLOW = "garnet-record.yml"
-MARKER = re.compile(
-    r"<!-- garnet-shadow-mirror upstream=(\d+) upstream_head=([a-f0-9]{40}) "
-    r"upstream_base=([a-f0-9]{40}) -->"
-)
+MARKER = re.compile(r"<!-- garnet-shadow-mirror upstream=(\d+) upstream_head=([a-f0-9]{40}) " r"upstream_base=([a-f0-9]{40}) -->")
 DEPENDENCY_BOTS = {"dependabot[bot]", "renovate[bot]"}
 MERGED_LOOKBACK = timedelta(days=14)
 UTC = timezone.utc  # noqa: UP017
 MAX_BATCH = 4
 PILOT_PRS = (93997, 93982, 93981, 93016)
-POETRY_INPUT = re.compile(
-    r"airbyte-integrations/connectors/([a-z0-9][a-z0-9-]*)/"
-    r"unit_tests/(?:pyproject\.toml|poetry\.lock)"
-)
+POETRY_INPUT = re.compile(r"airbyte-integrations/connectors/([a-z0-9][a-z0-9-]*)/" r"unit_tests/(?:pyproject\.toml|poetry\.lock)")
 GRADLE_INPUTS = {
     "gradle/wrapper/gradle-wrapper.properties",
     "gradle/wrapper/gradle-wrapper.jar",
     "gradlew",
     "gradlew.bat",
 }
-CI_SKIP = re.compile(
-    r"\[(skip ci|ci skip|no ci|skip actions|actions skip)\]", re.IGNORECASE
-)
+CI_SKIP = re.compile(r"\[(skip ci|ci skip|no ci|skip actions|actions skip)\]", re.IGNORECASE)
 
 
 class APIError(RuntimeError):
@@ -101,19 +95,11 @@ def dependency_target(path):
 
 def is_dependency_bot(pr):
     author = pr["user"] or {}
-    return (
-        author.get("login", "").lower() in DEPENDENCY_BOTS
-        and author.get("type") == "Bot"
-    )
+    return author.get("login", "").lower() in DEPENDENCY_BOTS and author.get("type") == "Bot"
 
 
 def replay_target(files):
-    targets = {
-        dependency_target(file[key])
-        for file in files
-        for key in ("filename", "previous_filename")
-        if key in file
-    }
+    targets = {dependency_target(file[key]) for file in files for key in ("filename", "previous_filename") if key in file}
     if len(targets) == 1:
         return targets.pop()
     return None
@@ -136,9 +122,7 @@ def mirror_revision(pr, number):
     ref = head.get("ref", "")
     for tail in ("gradle", "poetry"):
         connector = r"/[a-z0-9][a-z0-9-]*" if tail == "poetry" else ""
-        match = re.fullmatch(
-            rf"shadow/pr/{tail}/{number}(?:-r([2-9]|[1-9]\d+))?{connector}", ref
-        )
+        match = re.fullmatch(rf"shadow/pr/{tail}/{number}(?:-r([2-9]|[1-9]\d+))?{connector}", ref)
         if match and base.get("ref") == ref.replace("shadow/pr/", "shadow/base/", 1):
             return int(match[1] or 1)
     return None
@@ -165,10 +149,7 @@ class Mirror:
         if pr["state"] == "open":
             return True
         merged = pr.get("merged_at")
-        return (
-            bool(merged)
-            and datetime.strptime(merged, "%Y-%m-%dT%H:%M:%S%z") >= self.merge_cutoff
-        )
+        return bool(merged) and datetime.strptime(merged, "%Y-%m-%dT%H:%M:%S%z") >= self.merge_cutoff
 
     def sync(self, number):
         api = self.api
@@ -196,9 +177,7 @@ class Mirror:
         if target is None:
             return self.close(history, "not an eligible recorded dependency change")
         upstream_head = pr["head"]["sha"]
-        upstream_base = api.call(
-            SOURCE, f'compare/{pr["base"]["sha"]}...{upstream_head}'
-        )["merge_base_commit"]["sha"]
+        upstream_base = api.call(SOURCE, f'compare/{pr["base"]["sha"]}...{upstream_head}')["merge_base_commit"]["sha"]
         if api.dry_run:
             return {
                 "status": "dry-run",
@@ -236,17 +215,8 @@ class Mirror:
             head_ref = f"shadow/pr/{ref}"
             existing = history.get(revision)
             baseline = self.get_ref(base_ref)
-            if (
-                existing
-                and (
-                    existing["state"] != "open"
-                    or existing["base"]["ref"] != base_ref
-                    or not baseline
-                )
-            ) or (
-                baseline
-                and api.call(FORK, f"git/commits/{baseline}")["message"]
-                != baseline_message
+            if (existing and (existing["state"] != "open" or existing["base"]["ref"] != base_ref or not baseline)) or (
+                baseline and api.call(FORK, f"git/commits/{baseline}")["message"] != baseline_message
             ):
                 revision += 1
             else:
@@ -273,17 +243,11 @@ class Mirror:
         else:
             head = self.commit(tree, [parent or baseline], title)
             if parent:
-                api.write(
-                    f"git/refs/heads/{head_ref}", {"sha": head, "force": False}, "PATCH"
-                )
+                api.write(f"git/refs/heads/{head_ref}", {"sha": head, "force": False}, "PATCH")
             else:
                 self.create_ref(head_ref, head)
 
-        names = (
-            "    "
-            + json.dumps(file["filename"], ensure_ascii=False).replace("<", r"\u003c")
-            for file in files
-        )
+        names = ("    " + json.dumps(file["filename"], ensure_ascii=False).replace("<", r"\u003c") for file in files)
         body = "\n".join(
             [
                 "Source files changed (only the Garnet recorder is retained under `.github/workflows`):",
@@ -326,9 +290,7 @@ class Mirror:
             if self.api.call(FORK, path)["workflow_runs"]:
                 return True
             if attempt == 5:
-                self.api.write(
-                    f"actions/workflows/{WORKFLOW}/dispatches", {"ref": branch}
-                )
+                self.api.write(f"actions/workflows/{WORKFLOW}/dispatches", {"ref": branch})
         return False
 
     def tree(self, sha):
@@ -336,11 +298,7 @@ class Mirror:
         root = api.call(FORK, f"git/commits/{sha}")["tree"]["sha"]
         entries = api.call(FORK, f"git/trees/{root}")["tree"]
         github = next(
-            (
-                e["sha"]
-                for e in entries
-                if e["path"] == ".github" and e["type"] == "tree"
-            ),
+            (e["sha"] for e in entries if e["path"] == ".github" and e["type"] == "tree"),
             None,
         )
         workflows = api.write(
@@ -373,16 +331,12 @@ class Mirror:
             "git/trees",
             {
                 "base_tree": root,
-                "tree": [
-                    {"path": ".github", "mode": "040000", "type": "tree", "sha": github}
-                ],
+                "tree": [{"path": ".github", "mode": "040000", "type": "tree", "sha": github}],
             },
         )["sha"]
 
     def commit(self, tree, parents, message):
-        return self.api.write(
-            "git/commits", {"tree": tree, "parents": parents, "message": message}
-        )["sha"]
+        return self.api.write("git/commits", {"tree": tree, "parents": parents, "message": message})["sha"]
 
 
 def main():
@@ -405,10 +359,7 @@ def main():
         try:
             result = mirror.sync(number)
         except (APIError, OSError, ValueError) as error:
-            sys.stdout.write(
-                json.dumps({"pr": number, "status": "error", "error": str(error)})
-                + "\n"
-            )
+            sys.stdout.write(json.dumps({"pr": number, "status": "error", "error": str(error)}) + "\n")
             return 1
         sys.stdout.write(json.dumps({"pr": number, **result}) + "\n")
         sys.stdout.flush()

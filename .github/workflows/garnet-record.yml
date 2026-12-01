@@ -2,16 +2,16 @@ name: Garnet Runtime Visibility
 
 on:
   pull_request:
-    branches: ['shadow/base/**']
+    branches: ["shadow/base/**"]
     paths:
-      - 'airbyte-integrations/connectors/*/unit_tests/pyproject.toml'
-      - 'airbyte-integrations/connectors/*/unit_tests/poetry.lock'
-      - 'gradle/wrapper/gradle-wrapper.properties'
-      - 'gradle/wrapper/gradle-wrapper.jar'
-      - 'gradlew'
-      - 'gradlew.bat'
+      - "airbyte-integrations/connectors/*/unit_tests/pyproject.toml"
+      - "airbyte-integrations/connectors/*/unit_tests/poetry.lock"
+      - "gradle/wrapper/gradle-wrapper.properties"
+      - "gradle/wrapper/gradle-wrapper.jar"
+      - "gradlew"
+      - "gradlew.bat"
   push:
-    branches: ['shadow/base/**']
+    branches: ["shadow/base/**"]
   workflow_dispatch:
 
 permissions: {}
@@ -33,7 +33,7 @@ jobs:
       - uses: garnet-org/action@24833a47c19aad605bb10bcd9b8cad8f318ca187 # v2.6.0
       - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
-          python-version: '3.11'
+          python-version: "3.11"
           enable-cache: false
       - name: Install connector unit-test dependencies
         shell: bash
@@ -64,5 +64,5 @@ jobs:
       - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
       - run: ./gradlew --version

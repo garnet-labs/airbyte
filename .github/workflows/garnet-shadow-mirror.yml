@@ -2,11 +2,11 @@ name: Shadow dependency mirror
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       prs:
-        description: 'Optional upstream PR numbers (space-separated, at most four)'
+        description: "Optional upstream PR numbers (space-separated, at most four)"
         type: string
       dry_run:
         description: Preview without writing to GitHub
