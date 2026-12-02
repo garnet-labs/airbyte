@@ -1,0 +1,26 @@
+connector_image: airbyte/source-harvest:dev
+test_strictness_level: "high"
+acceptance_tests:
+  spec:
+    tests:
+      - spec_path: "manifest.yaml"
+  connection:
+    tests:
+      - config_path: "secrets/config_oauth.json"
+        status: "succeed"
+  discovery:
+    tests:
+      - config_path: "secrets/config_oauth.json"
+  basic_read:
+    tests:
+      - config_path: "secrets/config_oauth.json"
+  incremental:
+    tests:
+      - config_path: "secrets/config_oauth.json"
+        configured_catalog_path: "integration_tests/incremental_catalog.json"
+        future_state:
+          future_state_path: "integration_tests/abnormal_state.json"
+  full_refresh:
+    tests:
+      - config_path: "secrets/config_oauth.json"
+        configured_catalog_path: "integration_tests/configured_catalog.json"
