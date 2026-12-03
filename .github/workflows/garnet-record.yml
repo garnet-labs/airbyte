@@ -1,0 +1,68 @@
+name: Garnet Runtime Visibility
+
+on:
+  pull_request:
+    branches: ["shadow/base/**"]
+    paths:
+      - "airbyte-integrations/connectors/*/unit_tests/pyproject.toml"
+      - "airbyte-integrations/connectors/*/unit_tests/poetry.lock"
+      - "gradle/wrapper/gradle-wrapper.properties"
+      - "gradle/wrapper/gradle-wrapper.jar"
+      - "gradlew"
+      - "gradlew.bat"
+  push:
+    branches: ["shadow/base/**","rb/source-github-base"]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  poetry-install:
+    name: Connector unit-test dependency install (recorded)
+    if: github.repository == 'garnet-labs/airbyte' && startsWith(github.base_ref || github.ref_name, 'shadow/base/poetry/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: garnet-org/action@24833a47c19aad605bb10bcd9b8cad8f318ca187 # v2.6.0
+      - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
+        with:
+          python-version: "3.11"
+          enable-cache: false
+      - name: Install connector unit-test dependencies
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref || github.ref_name }}
+        run: |
+          [[ "$BASE_REF" =~ ^shadow/base/poetry/[0-9]+(-r[0-9]+)?/([a-z0-9][a-z0-9-]*)$ ]]
+          connector="${BASH_REMATCH[2]}"
+          uv tool install --python 3.11 poetry==1.8.5
+          uv tool install --python 3.11 poethepoet
+          cd "airbyte-integrations/connectors/$connector"
+          poe install-unit-tests-project
+
+  gradle-bootstrap:
+    name: Gradle wrapper bootstrap (recorded)
+    if: github.repository == 'garnet-labs/airbyte' && startsWith(github.base_ref || github.ref_name, 'shadow/base/gradle/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: garnet-org/action@24833a47c19aad605bb10bcd9b8cad8f318ca187 # v2.6.0
+      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: ./gradlew --version
