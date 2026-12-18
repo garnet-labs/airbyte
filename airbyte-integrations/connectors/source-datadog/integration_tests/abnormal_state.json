@@ -1,0 +1,16 @@
+[
+  {
+    "type": "STREAM",
+    "stream": {
+      "stream_state": { "sync_date": "2999-01-01T00:00:00.000000Z" },
+      "stream_descriptor": { "name": "audit_logs" }
+    }
+  },
+  {
+    "type": "STREAM",
+    "stream": {
+      "stream_state": { "sync_date": "2999-01-01T00:00:00.000000Z" },
+      "stream_descriptor": { "name": "logs" }
+    }
+  }
+]
